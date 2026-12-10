@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   return Response.json(posts);
 }
 export async function POST(request: NextRequest) {
-  const { topicId, message, image } = await request.json();
+  const { topicId, message, image, youtubeId } = await request.json();
   const { userId, isAuthenticated } = await auth();
   const clerkUser = await currentUser();
 
@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
     topicId,
     message,
     image,
+    youtubeId,
     user: {
       id: userId,
       name: clerkUser?.fullName,
