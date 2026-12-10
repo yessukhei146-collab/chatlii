@@ -7,4 +7,11 @@ export async function getDB() {
 export interface Topic {
   _id: string;
   title: string;
+  [key: string]: any;
+}
+export interface Post {
+  _id: string;
+  topicId: string;
+  message: string;
+  [key: string]: any;
 }
