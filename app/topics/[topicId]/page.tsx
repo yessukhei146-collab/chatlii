@@ -21,6 +21,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import Link from "next/link";
 
 // Look-alike used on devices that don't have Segoe Print
 const fallbackHand = Pangolin({
@@ -52,7 +53,7 @@ export default function TopicPage() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [message, setMessage] = useState("");
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts] = useState<any[]>([]);
   const params = useParams();
   const topicId = params.topicId;
   const { userId } = useAuth();
@@ -77,21 +78,55 @@ export default function TopicPage() {
   }
 
   async function sendMessage() {
-    const token = await getToken();
-    axios.post(
-      "/api/posts",
+    const text = message;
+    const image = imageUrl;
+    const video = youtubeId;
+    if (!text.trim() && !image) return;
+
+    // Show the message right away, before the server answers
+    const tempId = `temp-${Date.now()}`;
+    setPosts((prev) => [
+      ...prev,
       {
-        topicId,
-        message,
-        image: imageUrl,
-        youtubeId,
+        _id: tempId,
+        message: text,
+        image,
+        youtubeId: video,
+        createdAt: new Date().toISOString(),
+        user: { clerkId: userId },
+        pending: true,
       },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
+    ]);
+    setMessage("");
+    setImageUrl("");
+    setShowEmojis(false);
+    setSearch("");
+    setOnlyStarred(false);
+
+    try {
+      const token = await getToken();
+      await axios.post(
+        "/api/posts",
+        { topicId, message: text, image, youtubeId: video },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+    } catch {
+      // Sending failed: remove the bubble and give the text back
+      setPosts((prev) => prev.filter((p) => p._id !== tempId));
+      setMessage((current) => current || text);
+      setImageUrl((current) => current || image);
+      alert("Мессеж илгээгдсэнгүй. Дахин оролдоно уу.");
+      return;
+    }
+
+    // Swap the temporary bubble for the saved one
+    try {
+      const res = await axios.get(`/api/posts?topicId=${topicId}`);
+      setPosts((prev) => [
+        ...res.data,
+        ...prev.filter((p) => p.pending && p._id !== tempId),
+      ]);
+    } catch {}
   }
 
   function getTopic() {
@@ -249,7 +284,7 @@ export default function TopicPage() {
                 <div
                   className={`min-w-0 max-w-[75%] rounded-2xl px-4 py-2.5 shadow-sm ${
                     post.youtubeId ? "w-full" : ""
-                  } ${
+                  } ${post.pending ? "opacity-60" : ""} ${
                     isMine
                       ? "rounded-br-sm bg-primary text-primary-foreground"
                       : "rounded-bl-sm border border-black/20 bg-[#f7f4ec] text-[#11100c]"
@@ -398,7 +433,7 @@ export default function TopicPage() {
             <TextareaAutosize
               minRows={1}
               maxRows={5}
-              className="min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-md outline-none"
+              className="min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-base outline-none"
               placeholder="Write your thoughts here..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
