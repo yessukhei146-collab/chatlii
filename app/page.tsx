@@ -130,7 +130,7 @@ export default function Home() {
         const authorName = topic.user?.name ?? "Unknown User";
         const initials = authorName
           .split(" ")
-          .map((part) => part[0])
+          .map((part: string) => part[0])
           .join("")
           .slice(0, 2)
           .toUpperCase();
